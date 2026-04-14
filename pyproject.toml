@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "quant-trading-cli"
+version = "1.0.0"
+description = "quant-trading-cli — 基于 同花顺问财 API 的量化分析工具"
+requires-python = ">=3.8"
+
+[project.scripts]
+quant-trading-cli = "qt.cli:main"
+qt = "qt.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qt*"]
