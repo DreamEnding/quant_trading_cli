@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# macOS
+.DS_Store
+__MACOSX/
+._*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code
+.claude/
+
+# Environment
+.env
+*.env.local
+
+# Config with potential secrets
+config.json
+config.local.json
+
+# Trade account (generated at runtime)
+.qt_trade_account.json
+
+# Skill store lock
+skills/.skills_store_lock.json
