@@ -2,12 +2,14 @@
 
 import json
 import os
+import stat
 import time
 import urllib.request
+import urllib.parse
 
 from ..api import APIError
 
-TRADE_BASE = "http://trade.10jqka.com.cn:8088"
+TRADE_BASE = "https://trade.10jqka.com.cn:8088"
 TRADE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 ACCOUNT_FILE = os.path.join(os.path.expanduser("~"), ".qt_trade_account.json")
 DEFAULT_YYBID = "997376"
@@ -27,7 +29,7 @@ _STOCK_DB = {
 def _trade_get(path, params=None, timeout=15):
     url = TRADE_BASE + path
     if params:
-        qs = "&".join(f"{k}={v}" for k, v in params.items())
+        qs = urllib.parse.urlencode(params)
         url += ("?" if "?" not in path else "&") + qs
     req = urllib.request.Request(url, headers={"User-Agent": TRADE_UA})
     try:
@@ -47,6 +49,7 @@ def _load_account():
 def _save_account(data):
     with open(ACCOUNT_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    os.chmod(ACCOUNT_FILE, stat.S_IRUSR | stat.S_IWUSR)
 
 
 def _resolve_stock(keyword):

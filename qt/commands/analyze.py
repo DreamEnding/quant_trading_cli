@@ -6,22 +6,6 @@ from ..output import (
 )
 
 
-def _printed_row(row, keywords, label, fmt="{}"):
-    """通用：按关键词集合从 row 中去重打印"""
-    seen = set()
-    for k, v in row.items():
-        if not isinstance(v, (int, float)):
-            continue
-        for kw, tag in keywords:
-            if kw in k and tag not in seen:
-                if callable(fmt):
-                    print(f"    {label.get(kw, kw)}: {fmt(v)}")
-                else:
-                    print(f"    {label.get(kw, kw)}: {fmt.format(v)}")
-                seen.add(tag)
-                break
-
-
 def cmd_analyze(args):
     """综合分析一只股票"""
     api_key = get_api_key(args)

@@ -9,6 +9,9 @@ from ..output import (
 
 def cmd_query(args):
     """任意问财查询"""
+    if not args.query:
+        print('  请提供查询语句，如: python -m qt query "今日涨停的A股"')
+        return
     api_key = get_api_key(args)
     result = query2data(args.query, args.page, args.limit, api_key)
     if getattr(args, "json_raw", False):

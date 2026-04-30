@@ -4,6 +4,247 @@
 
 零第三方依赖，仅需 Python 3.8+。
 
+---
+
+## Agent 配置指南
+
+> 本节专为 AI Agent 设计。阅读以下内容后，Agent 应能独立完成项目配置、环境初始化和功能验证。
+
+### 项目元信息
+
+| 字段 | 值 |
+|------|-----|
+| 项目名 | `quant-trading-cli` |
+| 版本 | `1.0.0` |
+| 语言 | Python |
+| 最低版本 | 3.8 |
+| 包名 | `qt` |
+| 入口模块 | `qt.cli:main` |
+| 第三方依赖 | **无**（核心 CLI 仅用标准库） |
+| 构建系统 | setuptools >= 64 |
+| 操作系统 | Windows / macOS / Linux |
+
+### 目录结构（Agent 可读）
+
+```
+project_root/
+├── README.md                           # 本文件
+├── pyproject.toml                      # 构建配置
+├── qt/                                 # 主包（所有核心代码在此）
+│   ├── __init__.py                     # version = "1.0.0"
+│   ├── __main__.py                     # python -m qt 入口 → cli.main()
+│   ├── api.py                          # API 层：query2data + comprehensive_search
+│   ├── cli.py                          # argparse 子命令定义 + CMD_MAP 调度
+│   ├── output.py                       # 输出格式化（CJK 对齐表格、数字、文章）
+│   └── commands/
+│       ├── __init__.py
+│       ├── query.py                    # cmd_query / cmd_stock / cmd_etf / cmd_sector
+│       ├── data.py                     # cmd_basic / cmd_quote
+│       ├── search.py                   # cmd_news / cmd_report
+│       ├── analyze.py                  # cmd_analyze（7 维度聚合）
+│       ├── trade.py                    # cmd_trade（模拟炒股）
+│       ├── screen.py                   # cmd_value / cmd_growth / cmd_factor / cmd_sentiment
+│       └── guide.py                    # cmd_livermore / cmd_ai（静态参考指南）
+└── skills/                             # 原始技能模块（仅作文档参考，不影响主 CLI）
+```
+
+### 配置步骤（按顺序执行）
+
+#### Step 1: 验证 Python 版本
+
+```bash
+python --version
+# 要求 >= 3.8
+```
+
+#### Step 2: 安装项目
+
+```bash
+cd <project_root>
+pip install -e .
+```
+
+安装后获得两个等价命令：`qt` 和 `quant-trading-cli`。
+
+如不安装，也可直接运行：`python -m qt <command>`
+
+#### Step 3: 设置 API Key
+
+大部分命令需要问财 API Key（`trade`、`livermore`、`ai` 除外）。
+
+获取方式：访问 https://www.iwencai.com 注册并申请 OpenAPI Key。
+
+```bash
+# Linux / macOS — 写入 shell profile 持久化
+export IWENCAI_API_KEY="your-api-key"
+
+# Windows — 永久生效（需重启终端）
+setx IWENCAI_API_KEY "your-api-key"
+
+# 临时测试（当前会话有效）
+# PowerShell:
+$env:IWENCAI_API_KEY = "your-api-key"
+# CMD:
+set IWENCAI_API_KEY=your-api-key
+```
+
+#### Step 4: 验证安装
+
+```bash
+# 应输出帮助信息（15 个子命令列表）
+python -m qt --help
+
+# 不需要 API Key 的命令，直接可用
+python -m qt livermore
+python -m qt ai
+
+# 需要 API Key 的命令（验证 Key 是否生效）
+python -m qt quote 贵州茅台
+```
+
+#### Step 5: 模拟交易初始化（可选）
+
+```bash
+# 开户（不需要 API Key，账户保存到 ~/.qt_trade_account.json）
+python -m qt trade open
+```
+
+### 环境变量
+
+| 变量名 | 必需 | 说明 |
+|--------|------|------|
+| `IWENCAI_API_KEY` | 是（除 trade/livermore/ai） | 问财 OpenAPI Bearer Token |
+
+### 运行时文件
+
+| 路径 | 说明 |
+|------|------|
+| `~/.qt_trade_account.json` | 模拟交易账户凭证（开户后自动生成） |
+
+### API 端点
+
+| 端点 | URL | 认证 | 用途 |
+|------|-----|------|------|
+| query2data | `POST https://openapi.iwencai.com/v1/query2data` | Bearer + X-Claw-* headers | 自然语言数据查询 |
+| comprehensive_search | `POST https://openapi.iwencai.com/v1/comprehensive/search` | Bearer only | 新闻/研报搜索 |
+| 模拟交易 | `GET https://trade.10jqka.com.cn:8088/*` | 无需认证 | 模拟炒股操作 |
+
+**query2data 必须携带的请求头**（已在 `api.py` 中自动处理）：
+
+```
+Authorization: Bearer <api_key>
+Content-Type: application/json
+X-Claw-Call-Type: normal|retry
+X-Claw-Skill-Id: hithink-zhishu-query
+X-Claw-Skill-Version: 1.0.0
+X-Claw-Plugin-Id: none
+X-Claw-Plugin-Version: none
+X-Claw-Trace-Id: <random 64-char hex>
+```
+
+### 完整命令参考
+
+#### 需要 API Key 的命令
+
+| 命令 | 别名 | 语法 | 说明 |
+|------|------|------|------|
+| `query` | `q` | `query "<自然语言>" [--page N] [--limit N]` | 任意问财查询 |
+| `stock` | `s` | `stock "<条件>" [--page N] [--limit N]` | A 股筛选 |
+| `etf` | `e` | `etf "<条件>" [--page N] [--limit N]` | ETF 筛选 |
+| `sector` | — | `sector "<条件>" [--page N] [--limit N]` | 板块筛选 |
+| `basic` | `b` | `basic <股票名或代码>` | 基本资料 |
+| `quote` | `qu` | `quote <股票名或代码>` | 实时行情 |
+| `news` | `n` | `news <关键词> [--limit N]` | 财经新闻 |
+| `report` | `r` | `report <关键词> [--limit N]` | 研报搜索 |
+| `analyze` | `a` | `analyze <股票名或代码>` | 7 维度综合分析 |
+| `value` | `v` | `value [--limit N]` | 低估值筛选（默认 15 条） |
+| `growth` | `g` | `growth [--limit N]` | 小盘成长筛选（默认 15 条） |
+| `factor` | `f` | `factor <股票名或代码>` | 五因子分析 |
+| `sentiment` | — | `sentiment <股票名或代码>` | 情绪偏离分析 |
+
+#### 不需要 API Key 的命令
+
+| 命令 | 别名 | 语法 | 说明 |
+|------|------|------|------|
+| `trade` | `t` | `trade <action> [股票 价格 数量]` | 模拟炒股 |
+| `livermore` | — | `livermore` | 利弗莫尔交易哲学（静态输出） |
+| `ai` | — | `ai` | AI 就绪度评估框架（静态输出） |
+
+#### trade 子命令
+
+| action | 语法 | 说明 |
+|--------|------|------|
+| `open` | `trade open` | 开户，生成 `~/.qt_trade_account.json` |
+| `buy` | `trade buy <股票> <价格> <数量>` | 买入（数量须为 100 整数倍） |
+| `sell` | `trade sell <股票> <价格> <数量>` | 卖出 |
+| `positions` | `trade positions` | 查询持仓 |
+| `fund` | `trade fund` | 查询资金 |
+| `profit` | `trade profit` | 查询盈利 |
+| `today` | `trade today` | 当日成交 |
+| `30day` | `trade 30day` | 30 日收益 |
+
+#### 全局选项
+
+| 选项 | 说明 | 默认值 |
+|------|------|--------|
+| `--api-key <KEY>` | 问财 API Key（优先于环境变量） | 读 `IWENCAI_API_KEY` |
+| `--json` | 输出原始 JSON（适合程序化处理） | off |
+| `--page <N>` | 分页页码 | 1 |
+| `--limit <N>` | 每页条数 | 10（value/growth 默认 15） |
+
+### 股票识别规则
+
+- **股票名称**：trade 命令内置 16 只常见股票的名称映射（通宇通讯、贵州茅台、宁德时代等）
+- **6 位代码**：`0`/`3` 开头 → 深圳（market=1），`6`/`9` 开头 → 上海（market=2）
+- **query/stock/quote 等命令**：直接传名称或代码，由问财 API 解析
+
+### 错误处理
+
+| 错误 | 原因 | 解决 |
+|------|------|------|
+| `API 密钥未设置` | 未配置 `IWENCAI_API_KEY` 且未传 `--api-key` | 设置环境变量或传参 |
+| `HTTP 401: Skill版本过低` | query2data 请求缺少 X-Claw-* headers | 不应出现（已内置），若出现请检查 `api.py` |
+| `API 错误: <status_msg>` | 问财 API 返回业务错误 | 检查查询语句是否符合问财语法 |
+| `网络错误` | 无法连接问财服务器 | 检查网络 / 代理 |
+| `请先开户` | trade 命令未找到 `~/.qt_trade_account.json` | 先执行 `trade open` |
+| `无法识别股票` | trade 命令传入非内置名称且非 6 位代码 | 改用 6 位股票代码 |
+
+### 典型工作流（Agent 参考）
+
+```bash
+# 1. 查询单只股票全维度数据
+python -m qt analyze 贵州茅台
+
+# 2. 筛选低估值股票
+python -m qt value --limit 20
+
+# 3. 搜索某股票最新研报
+python -m qt report 贵州茅台 --limit 5
+
+# 4. 自然语言查询
+python -m qt query "市盈率小于20 净利润大于1亿 非ST"
+
+# 5. 获取 JSON 格式数据（用于程序化处理）
+python -m qt quote 贵州茅台 --json
+
+# 6. 模拟交易完整流程
+python -m qt trade open
+python -m qt trade buy 贵州茅台 1800 100
+python -m qt trade positions
+python -m qt trade sell 贵州茅台 1850 100
+python -m qt trade profit
+```
+
+### 注意事项
+
+- 所有命令的输出均为中文，表格格式已做 CJK 字符宽度适配
+- `--json` 模式返回问财原始 JSON，字段名含时间戳后缀（如 `[20260414]`）
+- query2data 请求超时 30 秒，comprehensive_search 超时 30 秒，trade API 超时 15 秒
+- 模拟交易 API 独立于问财 API，无需 API Key，但依赖同花顺模拟交易平台可用性
+- `skills/` 目录为原始技能模块文档，仅作参考，不影响主 CLI 功能
+
+---
+
 ## 功能一览
 
 | 类别 | 命令 | 功能 |
